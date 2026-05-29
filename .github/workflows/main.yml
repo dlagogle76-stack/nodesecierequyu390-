@@ -1,0 +1,26 @@
+name: Secret Node
+on: [push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Install Tailscale
+        run: |
+          curl -fsSL https://tailscale.com/install.sh | sh
+          sudo tailscale up --authkey=${{ secrets.TAILSCALE_AUTHKEY }} --advertise-exit-node
+
+      - name: Setup SSH Honey
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y openssh-server
+          echo "PermitRootLogin yes" | sudo tee -a /etc/ssh/sshd_config
+          echo "PasswordAuthentication yes" | sudo tee -a /etc/ssh/sshd_config
+          echo "Port 2222" | sudo tee -a /etc/ssh/sshd_config
+          echo "root:password123" | sudo chpasswd
+          sudo service ssh restart
+
+      - name: Keep Alive
+        run: sleep 6h
